@@ -1,1 +1,1 @@
-curl -fsSL https://raw.githubusercontent.com/Doomov/gemini-bridge-vps/main/setup-vps.sh -o setup-vps.sh && sudo bash setup-vps.sh
+cd ~ && curl -fsSL https://raw.githubusercontent.com/Doomov/gemini-bridge-vps/196ba04/setup-vps.sh -o setup-vps.sh && sudo bash setup-vps.sh
