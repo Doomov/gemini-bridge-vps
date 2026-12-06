@@ -243,7 +243,8 @@ list_nodes() {
     home_dir=$(getent passwd "$TUNNEL_USER" | cut -d: -f6)
     auth_keys="$home_dir/.ssh/authorized_keys"
     if [[ -f "$auth_keys" ]]; then
-      key_count=$(grep -cve '^\s*$' "$auth_keys" 2>/dev/null || echo 0)
+      key_count=$(grep -cve '^\s*$' "$auth_keys" 2>/dev/null || true)
+      key_count="${key_count:-0}"
     fi
   fi
   echo "------------------------------------------------------------"
@@ -546,6 +547,24 @@ fi
 
 if [[ -n "$EDIT_NAME" ]]; then
   edit_node_flow "$EDIT_NAME"
+  exit 0
+fi
+
+# Allow authorizing only an SSH pubkey when node already exists on VPS under any name
+if [[ -n "$PUBKEY" && -z "$DOMAIN" && -z "$NODE_NAME" ]]; then
+  home_dir=$(getent passwd "$TUNNEL_USER" | cut -d: -f6)
+  auth_keys="$home_dir/.ssh/authorized_keys"
+  mkdir -p "$home_dir/.ssh"
+  touch "$auth_keys"
+  chmod 700 "$home_dir/.ssh"
+  chmod 600 "$auth_keys"
+  chown -R "$TUNNEL_USER:$TUNNEL_USER" "$home_dir/.ssh"
+  if ! grep -Fq "$PUBKEY" "$auth_keys"; then
+    printf 'restrict,port-forwarding %s\n' "$PUBKEY" >> "$auth_keys"
+    echo "[OK] 已写入 SSH 公钥至 $auth_keys"
+  else
+    echo "[OK] SSH 公钥已存在，跳过重复写入。"
+  fi
   exit 0
 fi
 
